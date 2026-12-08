@@ -2,9 +2,13 @@ spring:
   application:
     name: blog
   datasource:
-    url: jdbc:mysql://localhost:3307/blog
-    username: root
-    password: blog
+    url: ${BLOG_DB_URL:jdbc:postgresql://localhost:5432/blog}
+    username: ${BLOG_DB_USER:blog}
+    password: ${BLOG_DB_PASSWORD:blog}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   sql:
     init:
       mode: always

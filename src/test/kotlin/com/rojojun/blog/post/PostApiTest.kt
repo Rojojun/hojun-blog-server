@@ -1,6 +1,6 @@
 package com.rojojun.blog.post
 
-import com.rojojun.blog.post.domain.Post
+import arrow.core.right
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
@@ -11,8 +11,8 @@ class PostApiTest {
 
     @Test
     fun `유효한 커맨드면 201 Created와 생성된 글을 반환한다`() {
-        val issued = Post.IssuedPost(id = 1, readCount = 1, writingPost = testWritingPost())
-        val repository = FakePostRepository(onSave = { issued })
+        val draft = testDraft()
+        val repository = FakePostRepository(onInsert = { draft.right() })
         val api = PostApi(PostService(repository))
 
         val response = api.post(PostCommand(title = "제목", content = "내용"))
@@ -20,12 +20,12 @@ class PostApiTest {
         assertEquals(HttpStatus.CREATED, response.statusCode)
         assertEquals(
             PostResponse(
-                id = issued.id,
-                readCount = issued.readCount,
-                createdAt = issued.createdAt,
-                updatedAt = issued.updatedAt,
-                title = issued.writingPost.title.title,
-                content = issued.writingPost.content.content,
+                id = draft.id,
+                readCount = 0,
+                createdAt = draft.createdAt,
+                updatedAt = draft.updatedAt,
+                title = draft.title,
+                content = draft.content,
             ),
             response.body,
         )
@@ -44,7 +44,7 @@ class PostApiTest {
 
     @Test
     fun `존재하는 id면 200 OK와 PostResponse를 반환한다`() {
-        val issued = Post.IssuedPost(id = 1, readCount = 3, writingPost = testWritingPost(title = "제목", content = "내용"))
+        val issued = PostView(testDraft(), readCount = 3)
         val repository = FakePostRepository(onFindPost = { issued })
         val api = PostApi(PostService(repository))
 
@@ -55,8 +55,8 @@ class PostApiTest {
             PostResponse(
                 id = 1,
                 readCount = 3,
-                createdAt = issued.createdAt,
-                updatedAt = issued.updatedAt,
+                createdAt = issued.post.createdAt,
+                updatedAt = issued.post.updatedAt,
                 title = "제목",
                 content = "내용",
             ),
@@ -76,7 +76,7 @@ class PostApiTest {
 
     @Test
     fun `글 목록을 조회하면 200과 PostResponse 페이지를 반환한다`() {
-        val issued = Post.IssuedPost(id = 1, readCount = 0, writingPost = testWritingPost(title = "제목", content = "내용"))
+        val issued = PostView(testDraft(), readCount = 0)
         val repository = FakePostRepository(onFindPosts = { PageImpl(listOf(issued)) })
         val api = PostApi(PostService(repository))
 
@@ -86,10 +86,10 @@ class PostApiTest {
         assertEquals(
             listOf(
                 PostResponse(
-                    id = issued.id,
+                    id = issued.post.id,
                     readCount = issued.readCount,
-                    createdAt = issued.createdAt,
-                    updatedAt = issued.updatedAt,
+                    createdAt = issued.post.createdAt,
+                    updatedAt = issued.post.updatedAt,
                     title = "제목",
                     content = "내용",
                 ),

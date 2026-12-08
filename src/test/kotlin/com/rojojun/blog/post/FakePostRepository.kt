@@ -1,23 +1,27 @@
 package com.rojojun.blog.post
 
-import arrow.core.getOrElse
+import arrow.core.Either
+import arrow.core.left
+import com.rojojun.blog.post.domain.NewDraft
 import com.rojojun.blog.post.domain.Post
-import com.rojojun.blog.post.domain.PostContent
-import com.rojojun.blog.post.domain.PostTitle
+import com.rojojun.blog.post.domain.createDraft
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import java.time.Instant
 
-fun testWritingPost(title: String = "제목", content: String = "내용"): Post.WritingPost = Post.WritingPost(
-    title = PostTitle(title).getOrElse { error("검증을 통과해야 한다: $it") },
-    content = PostContent(content).getOrElse { error("검증을 통과해야 한다: $it") },
-)
+fun testDraft(id: Int = 1): Post.DraftPost =
+    createDraft(NewDraft(title = "제목", content = "내용"), id, Instant.EPOCH)
 
 class FakePostRepository(
-    private val onSave: (Post.WritingPost) -> Post.IssuedPost = { error("save가 호출되면 안 된다") },
-    private val onFindPost: (Int) -> Post.IssuedPost? = { error("findPost가 호출되면 안 된다") },
-    private val onFindPosts: (Pageable) -> Page<Post.IssuedPost> = { error("findPosts가 호출되면 안 된다") },
+    private val onInsert: (NewDraft) -> Either<PostError, Post.DraftPost> = { error("insertDraft가 호출되면 안 된다") },
+    private val onFindPost: (Int) -> PostView? = { error("findView가 호출되면 안 된다") },
+    private val onFindPosts: (Pageable) -> Page<PostView> = { error("findViews가 호출되면 안 된다") },
 ) : PostRepository {
-    override fun save(post: Post.WritingPost): Post.IssuedPost = onSave(post)
-    override fun findPost(id: Int): Post.IssuedPost? = onFindPost(id)
-    override fun findPosts(pageable: Pageable): Page<Post.IssuedPost> = onFindPosts(pageable)
+    override fun insertDraft(input: NewDraft, now: Instant): Either<PostError, Post.DraftPost> = onInsert(input)
+    override fun findId(id: Int): Either<PostError, Post> = findView(id).map { it.post }
+    override fun findView(id: Int): Either<PostError, PostView> =
+        onFindPost(id)?.let { Either.Right(it) } ?: PostError.PostNotFound.left()
+    override fun findViews(pageable: Pageable): Page<PostView> = onFindPosts(pageable)
+    override fun update(post: Post): Either<PostError, Unit> = error("update가 호출되면 안 된다")
+    override fun deleteId(id: Int): Either<PostError, Unit> = error("deleteId가 호출되면 안 된다")
 }

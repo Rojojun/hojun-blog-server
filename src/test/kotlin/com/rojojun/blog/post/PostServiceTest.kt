@@ -2,7 +2,7 @@ package com.rojojun.blog.post
 
 import arrow.core.left
 import arrow.core.right
-import com.rojojun.blog.post.domain.Post
+import com.rojojun.blog.post.domain.NewDraft
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import kotlin.test.Test
@@ -37,24 +37,24 @@ class PostServiceTest {
             content = "fun interface를 호출한다.",
         )
 
-        val issued = Post.IssuedPost(id = 42, readCount = 1, writingPost = testWritingPost())
-        val savedPosts = mutableListOf<Post.WritingPost>()
-        val repository = FakePostRepository(onSave = { post ->
+        val draft = testDraft(id = 42)
+        val savedPosts = mutableListOf<NewDraft>()
+        val repository = FakePostRepository(onInsert = { post ->
             savedPosts.add(post)
-            issued
+            draft.right()
         })
 
         val issuedPost = PostService(repository).createPost(command)
 
-        assertEquals(issued.right(), issuedPost)
+        assertEquals(PostView(draft, readCount = 0).right(), issuedPost)
         val savedPost = savedPosts.single()
-        assertEquals(command.title, savedPost.title.title)
-        assertEquals(command.content, savedPost.content.content)
+        assertEquals(command.title, savedPost.title)
+        assertEquals(command.content, savedPost.content)
     }
 
     @Test
-    fun `존재하는 id로 조회하면 IssuedPost를 반환한다`() {
-        val issued = Post.IssuedPost(id = 1, readCount = 3, writingPost = testWritingPost())
+    fun `존재하는 id로 조회하면 PostView를 반환한다`() {
+        val issued = PostView(testDraft(), readCount = 3)
         val repository = FakePostRepository(onFindPost = { id -> issued.takeIf { id == 1 } })
 
         val result = PostService(repository).getPost(1)
@@ -73,7 +73,7 @@ class PostServiceTest {
 
     @Test
     fun `getPosts는 저장소가 반환한 페이지를 그대로 반환한다`() {
-        val issued = Post.IssuedPost(id = 1, readCount = 0, writingPost = testWritingPost())
+        val issued = PostView(testDraft(), readCount = 0)
         val page = PageImpl(listOf(issued))
         val repository = FakePostRepository(onFindPosts = { page })
 

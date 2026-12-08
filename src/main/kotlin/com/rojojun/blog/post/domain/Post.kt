@@ -1,14 +1,11 @@
 package com.rojojun.blog.post.domain
 
 import arrow.core.Either
-import arrow.core.raise.context.bind
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.rojojun.blog.common.DataEntity
 import com.rojojun.blog.post.PostError
 import java.time.Instant
-import java.util.Collections.emptySet
-import javax.swing.text.html.HTML
 
 sealed interface Post: DataEntity {
     val id: Int

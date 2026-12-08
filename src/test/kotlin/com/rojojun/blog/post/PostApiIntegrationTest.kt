@@ -12,8 +12,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
-import org.testcontainers.mysql.MySQLContainer
-import org.testcontainers.utility.DockerImageName
+import org.testcontainers.postgresql.PostgreSQLContainer
 
 @Testcontainers
 @SpringBootTest
@@ -31,10 +30,10 @@ class PostApiIntegrationTest {
         val issued = postService.createPost(PostCommand(title = "제목", content = "내용"))
             .getOrElse { error("생성에 성공해야 한다: $it") }
 
-        mockMvc.get("/posts/{id}", issued.id)
+        mockMvc.get("/posts/{id}", issued.post.id)
             .andExpect {
                 status { isOk() }
-                content { json("""{"id":${issued.id},"title":"제목","content":"내용"}""") }
+                content { json("""{"id":${issued.post.id},"title":"제목","content":"내용"}""") }
             }
     }
 
@@ -45,7 +44,7 @@ class PostApiIntegrationTest {
             content = """{"title":"제목","content":"내용"}"""
         }.andExpect {
             status { isCreated() }
-            content { json("""{"title":"제목","content":"내용","readCount":1}""") }
+            content { json("""{"title":"제목","content":"내용","readCount":0}""") }
         }
     }
 
@@ -75,6 +74,6 @@ class PostApiIntegrationTest {
         @Container
         @JvmStatic
         @ServiceConnection
-        val mysql: MySQLContainer = MySQLContainer(DockerImageName.parse("mysql:8.4"))
+        val postgres = PostgreSQLContainer("postgres:17")
     }
 }

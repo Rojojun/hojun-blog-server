@@ -21,7 +21,7 @@ internal fun NewDraft.toDraftRow(now: Instant): PostEntity =
         updatedAt = now,
     )
 
-internal fun Post.toEntity() =
+internal fun Post.toEntity(readCount: Int): PostEntity =
     when (this) {
         is Post.DraftPost -> PostEntity(
             id = id,
@@ -29,7 +29,7 @@ internal fun Post.toEntity() =
             title = title,
             subtitle = details.subtitle,
             content = content,
-            readCount = 0,
+            readCount = readCount,
             contentFormat = details.contentFormat.name,
             coverImageUrl = details.coverImageUrl,
             slug = null,
@@ -44,7 +44,7 @@ internal fun Post.toEntity() =
                 Visibility.PUBLISHED -> PostStatus.PUBLISHED
                 Visibility.UNLISTED -> PostStatus.UNLISTED
             },
-            readCount = 0,
+            readCount = readCount,
             title = title.title,
             subtitle = details.subtitle,
             content = content.content,
