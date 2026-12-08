@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: blog
+  datasource:
+    url: jdbc:mysql://localhost:3307/blog
+    username: root
+    password: blog
+  sql:
+    init:
+      mode: always

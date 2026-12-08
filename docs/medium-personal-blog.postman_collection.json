@@ -1,0 +1,755 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4789-abcd-1234567890ab",
+    "name": "Medium-Style Personal Blog API",
+    "description": "미디엄(Medium) UX를 모사한 1인 개인 블로그용 REST API 명세서입니다.\n\n### 제외된 기능 (개인 블로그 불필요)\n- Publications / Multi-author\n- Membership / Paywall / 결제\n- Follow / Following 소셜 그래프 및 추천 알고리즘\n\n### 포함된 핵심 기능\n- Auth (관리자 인증)\n- Profile (About 페이지)\n- Posts (Draft / Published / Unlisted, Slug, Autosave, Reading Time)\n- Tags (토픽/태그 필터링)\n- Claps (미디엄 시그니처 박수 기능)\n- Responses (미디엄 스타일 사이드 댓글)\n- Media (에디터 이미지 업로드)\n- Stats (간단한 조회수/박수 통계)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "slug",
+      "value": "building-a-medium-like-personal-blog",
+      "type": "string"
+    },
+    {
+      "key": "responseId",
+      "value": "10",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (관리자 인증)",
+      "description": "1인 블로그이므로 회원가입 없이 관리자(본인) 로그인/토큰 재발급/로그아웃만 제공합니다.",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@myblog.dev\",\n  \"password\": \"your-secure-password\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "관리자 로그인 후 Access Token과 Refresh Token을 발급받습니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"expiresIn\": 3600\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            },
+            "description": "만료된 Access Token을 재발급합니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "Refresh Token을 무효화하고 로그아웃합니다."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Profile (작성자 / About)",
+      "description": "블로그 상단/사이드바 및 About 페이지에 노출되는 작성자 프로필 정보입니다.",
+      "item": [
+        {
+          "name": "Get Blog Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "profile"]
+            },
+            "description": "블로그 주인의 프로필 정보를 조회합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"Hong Gildong\",\n  \"headline\": \"Backend Engineer & Writer\",\n  \"bio\": \"개발하면서 배운 것들을 정리합니다.\",\n  \"avatarUrl\": \"https://cdn.myblog.dev/images/avatar.png\",\n  \"socialLinks\": {\n    \"github\": \"https://github.com/username\",\n    \"linkedin\": \"https://linkedin.com/in/username\",\n    \"email\": \"mailto:admin@myblog.dev\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Blog Profile (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hong Gildong\",\n  \"headline\": \"Software Engineer\",\n  \"bio\": \"시스템 설계와 클린 코드에 관심이 많습니다.\",\n  \"avatarUrl\": \"https://cdn.myblog.dev/images/avatar-v2.png\",\n  \"socialLinks\": {\n    \"github\": \"https://github.com/username\",\n    \"linkedin\": \"https://linkedin.com/in/username\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "profile"]
+            },
+            "description": "관리자 권한으로 프로필 정보를 수정합니다."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Posts - Public (독자용 글 조회)",
+      "description": "발행(PUBLISHED)된 글 목록 및 상세 조회 API입니다.",
+      "item": [
+        {
+          "name": "List Published Posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/posts?page=0&size=10&sort=latest&tag=&q=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "posts"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "페이지 번호 (0부터 시작)"
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "description": "페이지당 글 개수"
+                },
+                {
+                  "key": "sort",
+                  "value": "latest",
+                  "description": "정렬 기준: latest | popular"
+                },
+                {
+                  "key": "tag",
+                  "value": "",
+                  "description": "특정 태그(슬러그/이름) 필터링 (선택)"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "제목/부제목/본문 검색어 (선택)"
+                }
+              ]
+            },
+            "description": "발행된 글 목록을 조회합니다. 미디엄 피드 카드에 필요한 요약 정보만 반환합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"content\": [\n    {\n      \"id\": 1,\n      \"slug\": \"building-a-medium-like-personal-blog\",\n      \"title\": \"미디엄 같은 개인 블로그 만들기\",\n      \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n      \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n      \"tags\": [\"Spring\", \"Architecture\", \"Blog\"],\n      \"readingTimeMinutes\": 5,\n      \"clapCount\": 42,\n      \"responseCount\": 3,\n      \"publishedAt\": \"2026-11-27T09:00:00Z\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 10,\n  \"totalElements\": 1,\n  \"totalPages\": 1,\n  \"hasNext\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Post Detail by Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/posts/{{slug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "posts", "{{slug}}"]
+            },
+            "description": "Slug로 글 상세 내용을 조회합니다. (PUBLISHED 및 링크 공유용 UNLISTED 글 접근 가능)"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"slug\": \"building-a-medium-like-personal-blog\",\n  \"title\": \"미디엄 같은 개인 블로그 만들기\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n미디엄의 깔끔한 에디터와 읽기 경험을...\",\n  \"contentFormat\": \"MARKDOWN\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Architecture\", \"Blog\"],\n  \"readingTimeMinutes\": 5,\n  \"viewCount\": 128,\n  \"clapCount\": 42,\n  \"responseCount\": 3,\n  \"publishedAt\": \"2026-11-27T09:00:00Z\",\n  \"updatedAt\": \"2026-11-27T09:10:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Posts - Admin (글 작성 / 임시저장 / 발행)",
+      "description": "미디엄의 핵심 글쓰기 플로우(Draft 생성 -> Autosave 수정 -> Publish 발행)를 지원합니다.",
+      "item": [
+        {
+          "name": "List My Posts (Draft / Published / Unlisted)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/posts?status=DRAFT&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "posts"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "DRAFT",
+                  "description": "DRAFT | PUBLISHED | UNLISTED (미지정 시 전체)"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "미디엄의 'Your stories' 페이지용 API입니다. 상태별로 내 글을 조회합니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Draft Post",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n초안 내용입니다.\",\n  \"contentFormat\": \"MARKDOWN\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Blog\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/posts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "posts"]
+            },
+            "description": "새 글을 DRAFT 상태로 생성합니다. 에디터 진입 시 빈 초안을 만들거나 첫 입력 시 호출합니다."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"slug\": null,\n  \"status\": \"DRAFT\",\n  \"title\": \"미디엄 같은 개인 블로그 만들기\",\n  \"createdAt\": \"2026-11-27T08:50:00Z\",\n  \"updatedAt\": \"2026-11-27T08:50:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update / Autosave Post",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기 (수정)\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n자동 저장된 본문 내용입니다.\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Architecture\", \"Blog\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/posts/{{postId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "posts", "{{postId}}"]
+            },
+            "description": "글 내용을 부분 수정합니다. 미디엄 에디터의 자동 저장(Autosave)에도 동일하게 사용합니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish / Unlist Post",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"PUBLISHED\",\n  \"slug\": \"building-a-medium-like-personal-blog\",\n  \"tags\": [\"Spring\", \"Architecture\", \"Blog\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/posts/{{postId}}/publish",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "posts", "{{postId}}", "publish"]
+            },
+            "description": "초안(DRAFT)을 발행(PUBLISHED)하거나 링크 공개(UNLISTED)로 전환합니다. slug 미입력 시 서버에서 자동 생성합니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Post",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/posts/{{postId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "posts", "{{postId}}"]
+            },
+            "description": "글을 삭제합니다."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Tags (토픽 / 태그)",
+      "description": "글 분류 및 태그별 필터링을 위한 API입니다.",
+      "item": [
+        {
+          "name": "List All Tags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tags",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tags"]
+            },
+            "description": "발행된 글에 사용된 태그 목록과 각 태그별 글 개수를 조회합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"tags\": [\n    { \"name\": \"Spring\", \"postCount\": 12 },\n    { \"name\": \"Architecture\", \"postCount\": 5 },\n    { \"name\": \"Blog\", \"postCount\": 2 }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Claps (박수)",
+      "description": "미디엄의 시그니처 기능인 박수(1인당 최대 50회 등) 인터랙션 API입니다.",
+      "item": [
+        {
+          "name": "Add Claps to Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/posts/{{postId}}/claps",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "posts", "{{postId}}", "claps"]
+            },
+            "description": "특정 글에 박수를 추가합니다. 프론트엔드에서 디바운싱 후 count(예: 1~50)를 한 번에 전송하는 방식을 권장합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"postId\": 1,\n  \"totalClaps\": 47\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Responses (댓글)",
+      "description": "미디엄의 사이드 드로어 댓글(Responses) 기능입니다. 비회원(닉네임+비밀번호) 및 관리자 답글을 모두 지원합니다.",
+      "item": [
+        {
+          "name": "List Responses for Post",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/posts/{{postId}}/responses?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "posts", "{{postId}}", "responses"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "특정 글의 댓글 목록을 조회합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"content\": [\n    {\n      \"id\": 10,\n      \"postId\": 1,\n      \"parentId\": null,\n      \"authorName\": \"방문자1\",\n      \"isAuthor\": false,\n      \"content\": \"글 잘 읽었습니다!\",\n      \"createdAt\": \"2026-11-27T09:05:00Z\"\n    }\n  ],\n  \"totalElements\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentId\": null,\n  \"authorName\": \"방문자1\",\n  \"password\": \"1234\",\n  \"content\": \"글 잘 읽었습니다!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/posts/{{postId}}/responses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "posts", "{{postId}}", "responses"]
+            },
+            "description": "댓글 또는 대댓글(parentId 지정)을 작성합니다. 관리자 토큰이 있으면 authorName/password 없이 작성자 배지(isAuthor: true)로 등록할 수 있습니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Response",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"1234\",\n  \"content\": \"글 정말 잘 읽었습니다! (수정)\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/responses/{{responseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "responses", "{{responseId}}"]
+            },
+            "description": "비밀번호 검증(또는 관리자 권한) 후 댓글을 수정합니다."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Response",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/responses/{{responseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "responses", "{{responseId}}"]
+            },
+            "description": "비밀번호 검증(또는 관리자 권한) 후 댓글을 삭제합니다."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Media (이미지 업로드)",
+      "description": "에디터 본문 이미지 및 커버 이미지 업로드용 API입니다.",
+      "item": [
+        {
+          "name": "Upload Image (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/uploads/images",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "uploads", "images"]
+            },
+            "description": "이미지를 업로드하고 에디터에 삽입할 URL을 반환합니다."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"url\": \"https://cdn.myblog.dev/images/2026/11/uuid-sample.png\",\n  \"width\": 1200,\n  \"height\": 630\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Stats (통계 - Admin)",
+      "description": "미디엄의 Stats 페이지를 개인 블로그용으로 경량화한 API입니다.",
+      "item": [
+        {
+          "name": "Get Blog Stats Overview",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/stats/overview?days=30",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "stats", "overview"],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "30",
+                  "description": "최근 N일 기준 통계 (기본 30일)"
+                }
+              ]
+            },
+            "description": "전체 조회수, 박수 수, 댓글 수 및 인기 글 요약을 조회합니다."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"totalViews\": 1540,\n  \"totalClaps\": 320,\n  \"totalResponses\": 18,\n  \"topPosts\": [\n    {\n      \"id\": 1,\n      \"slug\": \"building-a-medium-like-personal-blog\",\n      \"title\": \"미디엄 같은 개인 블로그 만들기\",\n      \"views\": 420,\n      \"claps\": 85\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
