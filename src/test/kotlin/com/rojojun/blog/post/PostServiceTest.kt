@@ -1,84 +1,70 @@
 package com.rojojun.blog.post
 
-import arrow.core.left
-import arrow.core.right
-import com.rojojun.blog.post.domain.NewDraft
+import com.rojojun.blog.post.application.PostService
+import com.rojojun.blog.post.domain.PostModel
+import com.rojojun.blog.post.domain.PostStatus
+import com.rojojun.blog.post.persistence.PostJpaRepository
+import com.rojojun.blog.post.presentation.PostDto
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PostServiceTest {
+    private val repository = mock(PostJpaRepository::class.java)
+    private val service = PostService(repository)
 
     @Test
-    fun `제목이 공백이면 BlankTitle 에러를 반환한다`() {
-        val command = PostCommand(title = " ", content = "내용")
-        val repository = FakePostRepository()
+    fun `빈 초안을 발행하면 검증에 실패한다`() {
+        val draft = PostModel(readCount = 0, title = "", content = "", contentFormat = "MARKDOWN")
+        `when`(repository.findByIdAndDeletedAtIsNull(1)).thenReturn(draft)
 
-        val result = PostService(repository).createPost(command)
-
-        assertEquals(PostError.BlankTitle.left(), result)
+        assertFailsWith<IllegalArgumentException> { service.publishPost(1, PostDto.PublishRequest()) }
+        assertEquals(PostStatus.DRAFT, draft.status)
     }
 
     @Test
-    fun `본문이 공백이면 BlankContent 에러를 반환한다`() {
-        val command = PostCommand(title = "제목", content = " ")
-        val repository = FakePostRepository()
+    fun `발행할 때 같은 초안을 갱신한다`() {
+        val draft = testPost()
+        `when`(repository.findByIdAndDeletedAtIsNull(1)).thenReturn(draft)
 
-        val result = PostService(repository).createPost(command)
-
-        assertEquals(PostError.BlankContent.left(), result)
+        val published = assertNotNull(service.publishPost(1, PostDto.PublishRequest(slug = "제목")))
+        assertEquals(draft.id, published.id)
+        assertEquals(PostStatus.PUBLISHED, published.status)
+        assertEquals("제목", published.slug)
+        assertNotNull(published.publishedAt)
     }
 
     @Test
-    fun `command를 model로 변환해 post를 생성한다`() {
-        val command = PostCommand(
-            title = "CommandToModel 써보기",
-            content = "fun interface를 호출한다.",
-        )
-
-        val draft = testDraft(id = 42)
-        val savedPosts = mutableListOf<NewDraft>()
-        val repository = FakePostRepository(onInsert = { post ->
-            savedPosts.add(post)
-            draft.right()
-        })
-
-        val issuedPost = PostService(repository).createPost(command)
-
-        assertEquals(PostView(draft, readCount = 0).right(), issuedPost)
-        val savedPost = savedPosts.single()
-        assertEquals(command.title, savedPost.title)
-        assertEquals(command.content, savedPost.content)
+    fun `단건 조회가 활성 글만 조회하는 저장소에 위임한다`() {
+        val published = testPost().apply { publish(PostStatus.PUBLISHED, "제목", createdAt) }
+        `when`(repository.findByIdAndDeletedAtIsNull(1)).thenReturn(published)
+        assertNotNull(service.getPost(1))
+        assertNull(service.getPost(999))
     }
 
     @Test
-    fun `존재하는 id로 조회하면 PostView를 반환한다`() {
-        val issued = PostView(testDraft(), readCount = 3)
-        val repository = FakePostRepository(onFindPost = { id -> issued.takeIf { id == 1 } })
+    fun `삭제하면 삭제 시각을 기록하고 공개 상태는 유지한다`() {
+        val draft = testPost()
+        `when`(repository.findByIdAndDeletedAtIsNull(1)).thenReturn(draft)
 
-        val result = PostService(repository).getPost(1)
-
-        assertEquals(issued.right(), result)
+        assertTrue(service.delete(1))
+        assertNotNull(draft.deletedAt)
+        assertEquals(PostStatus.DRAFT, draft.status)
     }
 
     @Test
-    fun `존재하지 않는 id로 조회하면 PostNotFound 에러를 반환한다`() {
-        val repository = FakePostRepository(onFindPost = { null })
+    fun `목록 조회가 활성 글 페이지를 반환한다`() {
+        val pageable = PageRequest.of(0, 10)
+        val page = PageImpl(listOf(testPost()))
+        `when`(repository.findAllByStatusAndDeletedAtIsNull(PostStatus.PUBLISHED, pageable)).thenReturn(page)
 
-        val result = PostService(repository).getPost(999)
-
-        assertEquals(PostError.PostNotFound.left(), result)
-    }
-
-    @Test
-    fun `getPosts는 저장소가 반환한 페이지를 그대로 반환한다`() {
-        val issued = PostView(testDraft(), readCount = 0)
-        val page = PageImpl(listOf(issued))
-        val repository = FakePostRepository(onFindPosts = { page })
-
-        val result = PostService(repository).getPosts(PageRequest.of(0, 10))
-
-        assertEquals(page, result)
+        assertEquals(page, service.getPosts(pageable))
     }
 }

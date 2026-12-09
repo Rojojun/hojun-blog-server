@@ -1,100 +1,55 @@
 package com.rojojun.blog.post
 
-import arrow.core.right
+import com.rojojun.blog.post.application.PostService
+import com.rojojun.blog.post.domain.PostStatus
+import com.rojojun.blog.post.presentation.PostApi
+import com.rojojun.blog.post.presentation.PostDto
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class PostApiTest {
+    private val service = mock(PostService::class.java)
+    private val api = PostApi(service)
 
     @Test
-    fun `유효한 커맨드면 201 Created와 생성된 글을 반환한다`() {
-        val draft = testDraft()
-        val repository = FakePostRepository(onInsert = { draft.right() })
-        val api = PostApi(PostService(repository))
+    fun `글 생성 요청은 201과 발행된 글을 반환한다`() {
+        val request = PostDto.CreateRequest(title = "제목", content = "내용")
+        val published = testPost().apply {
+            publish(PostStatus.PUBLISHED, "제목", createdAt)
+        }
+        `when`(service.createPost(request)).thenReturn(published)
 
-        val response = api.post(PostCommand(title = "제목", content = "내용"))
-
+        val response = api.post(request)
         assertEquals(HttpStatus.CREATED, response.statusCode)
-        assertEquals(
-            PostResponse(
-                id = draft.id,
-                readCount = 0,
-                createdAt = draft.createdAt,
-                updatedAt = draft.updatedAt,
-                title = draft.title,
-                content = draft.content,
-            ),
-            response.body,
-        )
+        assertEquals(PostStatus.PUBLISHED, response.body?.status)
+        assertEquals("/posts/1", response.headers.location.toString())
     }
 
     @Test
-    fun `제목이 공백이면 400 Bad Request와 에러를 반환한다`() {
-        val repository = FakePostRepository()
-        val api = PostApi(PostService(repository))
-
-        val response = api.post(PostCommand(title = " ", content = "내용"))
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
-        assertEquals(PostError.BlankTitle, response.body)
+    fun `발행 입력이 잘못되면 공통 오류 처리에서 400으로 변환한다`() {
+        val request = PostDto.PublishRequest()
+        `when`(service.publishPost(1, request)).thenThrow(IllegalArgumentException("제목"))
+        val failure = assertFailsWith<IllegalArgumentException> { api.publish(1, request) }
+        assertEquals(HttpStatus.BAD_REQUEST.value(), api.invalidPost(failure).status)
     }
 
     @Test
-    fun `존재하는 id면 200 OK와 PostResponse를 반환한다`() {
-        val issued = PostView(testDraft(), readCount = 3)
-        val repository = FakePostRepository(onFindPost = { issued })
-        val api = PostApi(PostService(repository))
-
-        val response = api.getPost(1)
-
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(
-            PostResponse(
-                id = 1,
-                readCount = 3,
-                createdAt = issued.post.createdAt,
-                updatedAt = issued.post.updatedAt,
-                title = "제목",
-                content = "내용",
-            ),
-            response.body,
-        )
+    fun `존재하는 글은 200으로 응답하고 없으면 404로 응답한다`() {
+        `when`(service.getPost(1)).thenReturn(testPost())
+        assertEquals(HttpStatus.OK, api.getPost(1).statusCode)
+        assertEquals(HttpStatus.NOT_FOUND, api.getPost(999).statusCode)
     }
 
     @Test
-    fun `존재하지 않는 id면 404 Not Found를 반환한다`() {
-        val repository = FakePostRepository(onFindPost = { null })
-        val api = PostApi(PostService(repository))
-
-        val response = api.getPost(999)
-
-        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
-    }
-
-    @Test
-    fun `글 목록을 조회하면 200과 PostResponse 페이지를 반환한다`() {
-        val issued = PostView(testDraft(), readCount = 0)
-        val repository = FakePostRepository(onFindPosts = { PageImpl(listOf(issued)) })
-        val api = PostApi(PostService(repository))
-
-        val response = api.getPosts(PageRequest.of(0, 10))
-
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(
-            listOf(
-                PostResponse(
-                    id = issued.post.id,
-                    readCount = issued.readCount,
-                    createdAt = issued.post.createdAt,
-                    updatedAt = issued.post.updatedAt,
-                    title = "제목",
-                    content = "내용",
-                ),
-            ),
-            response.body?.content,
-        )
+    fun `글 목록을 페이지로 반환한다`() {
+        val pageable = PageRequest.of(0, 10)
+        `when`(service.getPosts(pageable)).thenReturn(PageImpl(listOf(testPost())))
+        assertEquals(listOf(1L), api.getPosts(pageable).body?.content?.map { it.id })
     }
 }

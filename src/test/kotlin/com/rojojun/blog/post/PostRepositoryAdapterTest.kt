@@ -1,5 +1,9 @@
 package com.rojojun.blog.post
 
+import com.rojojun.blog.post.application.PostService
+import com.rojojun.blog.post.domain.PostStatus
+import com.rojojun.blog.post.persistence.PostJpaRepository
+import com.rojojun.blog.post.presentation.PostDto
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
@@ -10,59 +14,52 @@ import org.springframework.data.repository.findByIdOrNull
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
-import arrow.core.getOrElse
-import arrow.core.left
-import com.rojojun.blog.post.domain.NewDraft
-import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Testcontainers
 @DataJpaTest
-@Import(PostRepositoryAdapter::class)
+@Import(PostService::class)
 class PostRepositoryAdapterTest {
+    @Autowired
+    private lateinit var service: PostService
 
     @Autowired
-    private lateinit var adapter: PostRepositoryAdapter
-
-    @Autowired
-    private lateinit var jpaRepository: PostJpaRepository
+    private lateinit var repository: PostJpaRepository
 
     @Test
-    fun `초안을 저장하면 id가 발급되고 PostgreSQL에 컬럼이 그대로 저장된다`() {
-        val input = NewDraft(title = "제목", content = "내용")
-        val draft = adapter.insertDraft(input, Instant.EPOCH).getOrElse { error("초안 저장 실패: $it") }
-        jpaRepository.flush()
-        val saved = jpaRepository.findByIdOrNull(draft.id)
-        assertNotNull(saved)
-        assertEquals(input.title, saved.title)
-        assertEquals(input.content, saved.content)
+    fun `빈 초안을 저장하면 id가 발급되고 기본 상태는 DRAFT다`() {
+        val draft = service.saveDraft(PostDto.Request())
+        repository.flush()
+
+        assertTrue(draft.id > 0)
+        assertEquals(PostStatus.DRAFT, assertNotNull(repository.findByIdOrNull(draft.id)).status)
+        assertNull(draft.publishedAt)
     }
 
     @Test
-    fun `저장된 글을 findId로 조회하면 DraftPost로 매핑된다`() {
-        val draft = adapter.insertDraft(NewDraft(), Instant.EPOCH).getOrElse { error("초안 저장 실패: $it") }
-        val found = adapter.findId(draft.id).getOrElse { error("초안 조회 실패: $it") }
-        assertEquals(draft, found)
+    fun `발행해도 초안의 id와 커버는 유지된다`() {
+        val draft = service.saveDraft(PostDto.Request(title = "내 첫 글", content = "본문", coverImageUrl = "/cover.png"))
+        val published = assertNotNull(service.publishPost(draft.id, PostDto.PublishRequest()))
+        repository.flush()
+
+        assertEquals(draft.id, published.id)
+        assertEquals("내-첫-글", published.slug)
+        assertEquals("/cover.png", published.coverImageUrl)
+        assertEquals(PostStatus.PUBLISHED, published.status)
     }
 
     @Test
-    fun `존재하지 않는 id로 findId를 조회하면 PostNotFound를 반환한다`() {
-        assertEquals(PostError.PostNotFound.left(), adapter.findId(-1))
-    }
+    fun `소프트 삭제한 글은 단건과 목록에서 제외된다`() {
+        val post = service.createPost(PostDto.CreateRequest(title = "삭제할 글", content = "본문"))
+        assertTrue(service.delete(post.id))
+        repository.flush()
 
-    @Test
-    fun `findViews로 조회하면 페이지 정보와 함께 저장된 글 목록을 반환한다`() {
-        repeat(3) { i ->
-            adapter.insertDraft(NewDraft(title = "제목$i", content = "내용$i"), Instant.EPOCH)
-                .getOrElse { error("초안 저장 실패: $it") }
-        }
-
-        val page = adapter.findViews(PageRequest.of(0, 2))
-
-        assertEquals(2, page.content.size)
-        assertEquals(3, page.totalElements)
-        assertEquals(2, page.totalPages)
+        assertNotNull(assertNotNull(repository.findByIdOrNull(post.id)).deletedAt)
+        assertNull(service.getPost(post.id))
+        assertTrue(service.getPosts(PageRequest.of(0, 10)).none { it.id == post.id })
     }
 
     companion object {
