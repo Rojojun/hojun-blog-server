@@ -47,6 +47,16 @@ class PostService(
     fun getPosts(pageable: Pageable): Page<PostModel> =
         postJpaRepository.findAllByStatusAndDeletedAtIsNull(PostStatus.PUBLISHED, pageable)
 
+    fun getPublicPosts(query: String, pageable: Pageable): Page<PostModel> =
+        if (query.isBlank()) getPosts(pageable)
+        else postJpaRepository.searchByStatus(PostStatus.PUBLISHED, query.trim(), pageable)
+
+    fun getPublicPost(slug: String): PostModel? =
+        postJpaRepository.findBySlugAndStatusInAndDeletedAtIsNull(
+            slug,
+            listOf(PostStatus.PUBLISHED, PostStatus.UNLISTED),
+        )
+
     @Transactional
     fun updatePost(id: Long, request: PostDto.UpdateRequest): PostModel? {
         val post = getPost(id) ?: return null
