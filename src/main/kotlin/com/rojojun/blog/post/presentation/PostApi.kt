@@ -17,28 +17,32 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.net.URI
 import java.time.Instant
 
-@RequestMapping("/posts")
+@RequestMapping("/api/v1/admin/posts")
 @RestController
 class PostApi(private val postService: PostService) {
     @PostMapping
     fun post(@RequestBody request: PostDto.CreateRequest): ResponseEntity<PostResponse> {
         val post = postService.createPost(request)
-        return ResponseEntity.created(URI.create("/posts/${post.id}")).body(post.toResponse())
+        return ResponseEntity.created(URI.create("/api/v1/admin/posts/${post.id}")).body(post.toResponse())
     }
 
     @GetMapping("/{id}")
     fun getPost(@PathVariable id: Long): ResponseEntity<PostResponse> =
-        postService.getPost(id)?.let { ResponseEntity.ok(it.toResponse()) }
+        postService.getAdminPost(id)?.let { ResponseEntity.ok(it.toResponse()) }
             ?: ResponseEntity.notFound().build()
 
     @GetMapping
-    fun getPosts(pageable: Pageable): ResponseEntity<Page<PostResponse>> =
-        ResponseEntity.ok(postService.getPosts(pageable).map { it.toResponse() })
+    fun getPosts(
+        pageable: Pageable,
+        @RequestParam(required = false) status: PostStatus? = null,
+    ): ResponseEntity<Page<PostResponse>> =
+        ResponseEntity.ok(postService.getAdminPosts(status, pageable).map { it.toResponse() })
 
     @PutMapping("/{id}")
     fun update(

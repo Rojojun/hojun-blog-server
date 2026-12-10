@@ -12,3 +12,9 @@ spring:
   sql:
     init:
       mode: always
+
+blog:
+  auth:
+    email: ${BLOG_ADMIN_EMAIL:}
+    password-hash: ${BLOG_ADMIN_PASSWORD_HASH:}
+    signing-key: ${BLOG_AUTH_SIGNING_KEY:}

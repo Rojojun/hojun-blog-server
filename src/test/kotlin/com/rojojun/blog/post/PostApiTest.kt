@@ -28,7 +28,7 @@ class PostApiTest {
         val response = api.post(request)
         assertEquals(HttpStatus.CREATED, response.statusCode)
         assertEquals(PostStatus.PUBLISHED, response.body?.status)
-        assertEquals("/posts/1", response.headers.location.toString())
+        assertEquals("/api/v1/admin/posts/1", response.headers.location.toString())
     }
 
     @Test
@@ -41,7 +41,7 @@ class PostApiTest {
 
     @Test
     fun `존재하는 글은 200으로 응답하고 없으면 404로 응답한다`() {
-        `when`(service.getPost(1)).thenReturn(testPost())
+        `when`(service.getAdminPost(1)).thenReturn(testPost())
         assertEquals(HttpStatus.OK, api.getPost(1).statusCode)
         assertEquals(HttpStatus.NOT_FOUND, api.getPost(999).statusCode)
     }
@@ -49,7 +49,7 @@ class PostApiTest {
     @Test
     fun `글 목록을 페이지로 반환한다`() {
         val pageable = PageRequest.of(0, 10)
-        `when`(service.getPosts(pageable)).thenReturn(PageImpl(listOf(testPost())))
+        `when`(service.getAdminPosts(null, pageable)).thenReturn(PageImpl(listOf(testPost())))
         assertEquals(listOf(1L), api.getPosts(pageable).body?.content?.map { it.id })
     }
 }

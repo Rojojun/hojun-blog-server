@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param
 
 interface PostJpaRepository : JpaRepository<PostModel, Long> {
     fun findByIdAndDeletedAtIsNull(id: Long): PostModel?
+    fun findAllByDeletedAtIsNull(pageable: Pageable): Page<PostModel>
     fun findAllByStatusAndDeletedAtIsNull(status: PostStatus, pageable: Pageable): Page<PostModel>
 
     fun findBySlugAndStatusInAndDeletedAtIsNull(slug: String, statuses: Collection<PostStatus>): PostModel?

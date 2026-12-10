@@ -47,6 +47,12 @@ class PostService(
     fun getPosts(pageable: Pageable): Page<PostModel> =
         postJpaRepository.findAllByStatusAndDeletedAtIsNull(PostStatus.PUBLISHED, pageable)
 
+    fun getAdminPost(id: Long): PostModel? = findActivePost(id)
+
+    fun getAdminPosts(status: PostStatus?, pageable: Pageable): Page<PostModel> =
+        if (status == null) postJpaRepository.findAllByDeletedAtIsNull(pageable)
+        else postJpaRepository.findAllByStatusAndDeletedAtIsNull(status, pageable)
+
     fun getPublicPosts(query: String, pageable: Pageable): Page<PostModel> =
         if (query.isBlank()) getPosts(pageable)
         else postJpaRepository.searchByStatus(PostStatus.PUBLISHED, query.trim(), pageable)

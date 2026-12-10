@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
 
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping("/api/v1/posts", "/posts")
 class PublicPostApi(private val postService: PostService) {
     @GetMapping
     fun list(
