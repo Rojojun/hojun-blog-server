@@ -1,87 +1,71 @@
 package com.rojojun.blog.post
 
+import com.rojojun.blog.post.application.PostService
+import com.rojojun.blog.post.domain.PostStatus
+import com.rojojun.blog.post.persistence.PostJpaRepository
+import com.rojojun.blog.post.presentation.PostDto
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Import
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.repository.findByIdOrNull
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
-import org.testcontainers.mysql.MySQLContainer
-import org.testcontainers.utility.DockerImageName
-import arrow.core.getOrElse
-import com.rojojun.blog.post.domain.Post
-import com.rojojun.blog.post.domain.PostContent
-import com.rojojun.blog.post.domain.PostTitle
+import org.testcontainers.postgresql.PostgreSQLContainer
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Testcontainers
-@DataJdbcTest
-@Import(PostRepositoryAdapter::class)
+@DataJpaTest
+@Import(PostService::class)
 class PostRepositoryAdapterTest {
+    @Autowired
+    private lateinit var service: PostService
 
     @Autowired
-    private lateinit var adapter: PostRepositoryAdapter
-
-    @Autowired
-    private lateinit var jdbcRepository: PostJdbcRepository
+    private lateinit var repository: PostJpaRepository
 
     @Test
-    fun `WritingPost를 저장하면 id가 발급되고 MySQL에 컬럼이 그대로 저장된다`() {
-        val title = PostTitle("제목").getOrElse { error("검증을 통과해야 한다: $it") }
-        val content = PostContent("내용").getOrElse { error("검증을 통과해야 한다: $it") }
-        val writingPost = Post.WritingPost(title = title, content = content)
+    fun `빈 초안을 저장하면 id가 발급되고 기본 상태는 DRAFT다`() {
+        val draft = service.saveDraft(PostDto.Request())
+        repository.flush()
 
-        val issuedPost = adapter.save(writingPost)
-
-        val saved = jdbcRepository.findByIdOrNull(issuedPost.id)
-        assertNotNull(saved)
-        assertEquals(writingPost.title.title, saved.title)
-        assertEquals(writingPost.content.content, saved.content)
+        assertTrue(draft.id > 0)
+        assertEquals(PostStatus.DRAFT, assertNotNull(repository.findByIdOrNull(draft.id)).status)
+        assertNull(draft.publishedAt)
     }
 
     @Test
-    fun `저장된 글을 findPost로 조회하면 IssuedPost로 매핑된다`() {
-        val title = PostTitle("제목").getOrElse { error("검증을 통과해야 한다: $it") }
-        val content = PostContent("내용").getOrElse { error("검증을 통과해야 한다: $it") }
-        val issuedPost = adapter.save(Post.WritingPost(title = title, content = content))
+    fun `발행해도 초안의 id와 커버는 유지된다`() {
+        val draft = service.saveDraft(PostDto.Request(title = "내 첫 글", content = "본문", coverImageUrl = "/cover.png"))
+        val published = assertNotNull(service.publishPost(draft.id, PostDto.PublishRequest()))
+        repository.flush()
 
-        val found = adapter.findPost(issuedPost.id)
-
-        assertNotNull(found)
-        assertEquals(issuedPost.id, found.id)
-        assertEquals(issuedPost.readCount, found.readCount)
+        assertEquals(draft.id, published.id)
+        assertEquals("내-첫-글", published.slug)
+        assertEquals("/cover.png", published.coverImageUrl)
+        assertEquals(PostStatus.PUBLISHED, published.status)
     }
 
     @Test
-    fun `존재하지 않는 id로 findPost를 조회하면 null을 반환한다`() {
-        val found = adapter.findPost(-1)
+    fun `소프트 삭제한 글은 단건과 목록에서 제외된다`() {
+        val post = service.createPost(PostDto.CreateRequest(title = "삭제할 글", content = "본문"))
+        assertTrue(service.delete(post.id))
+        repository.flush()
 
-        assertEquals(null, found)
-    }
-
-    @Test
-    fun `findPosts로 조회하면 페이지 정보와 함께 저장된 글 목록을 반환한다`() {
-        repeat(3) { i ->
-            val title = PostTitle("제목$i").getOrElse { error("검증을 통과해야 한다: $it") }
-            val content = PostContent("내용$i").getOrElse { error("검증을 통과해야 한다: $it") }
-            adapter.save(Post.WritingPost(title = title, content = content))
-        }
-
-        val page = adapter.findPosts(PageRequest.of(0, 2))
-
-        assertEquals(2, page.content.size)
-        assertEquals(3, page.totalElements)
-        assertEquals(2, page.totalPages)
+        assertNotNull(assertNotNull(repository.findByIdOrNull(post.id)).deletedAt)
+        assertNull(service.getPost(post.id))
+        assertTrue(service.getPosts(PageRequest.of(0, 10)).none { it.id == post.id })
     }
 
     companion object {
         @Container
         @JvmStatic
         @ServiceConnection
-        val mysql: MySQLContainer = MySQLContainer(DockerImageName.parse("mysql:8.4"))
+        val postgres = PostgreSQLContainer("postgres:17")
     }
 }
