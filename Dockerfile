@@ -10,6 +10,7 @@ WORKDIR /app
 ENV BLOG_DB_SCHEMA=blog \
     BLOG_MEDIA_DIRECTORY=/app/static \
     BLOG_PROFILE_FILE=/app/config/profile.json \
+    BLOG_SKILLS_FILE=/app/config/skills.json \
     BLOG_CLAP_COOKIE_SECURE=true
 COPY --from=build /build/build/libs/*.jar /app/blog.jar
 USER 10001:10001

@@ -97,7 +97,7 @@ class AdminSecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/profile")
                     .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/tags")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/tags", "/api/v1/skills")
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/posts/*/claps")
                     .permitAll()

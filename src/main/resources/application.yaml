@@ -32,5 +32,7 @@ blog:
     public-base-url: ${BLOG_MEDIA_PUBLIC_BASE_URL:/api/v1/media}
   profile:
     file: ${BLOG_PROFILE_FILE:./data/profile.json}
+  skills:
+    file: ${BLOG_SKILLS_FILE:./data/skills.json}
   claps:
     secure-cookie: ${BLOG_CLAP_COOKIE_SECURE:false}

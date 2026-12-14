@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.io.TempDir
@@ -189,6 +190,49 @@ class PostApiIntegrationTest {
         }
     }
 
+    @Test
+    fun `스킬 도감은 저장 순서를 지키고 비공개 항목을 숨기며 잘못된 수정은 반영하지 않는다`() {
+        mockMvc.get("/api/v1/skills").andExpect {
+            status { isOk() }
+            jsonPath("$.skills.length()") { value(15) }
+            jsonPath("$.skills[0].name") { value("Kotlin") }
+        }
+        mockMvc.get("/api/v1/admin/skills").andExpect { status { isUnauthorized() } }
+        mockMvc.put("/api/v1/admin/skills") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"skills":[]}"""
+        }.andExpect { status { isUnauthorized() } }
+        val login = mockMvc.post("/api/v1/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"admin@example.test","password":"test-admin-password"}"""
+        }.andReturn().response.contentAsString
+        val token = JsonPath.read<String>(login, "$.accessToken")
+        val item = """{"id":"a","name":"Rust","group":"언어","level":"관심","focus":"","visible":true,
+            "character":{"model":"cat","expression":"calm","color":"#ffaa00","accessory":"none"},
+            "stats":[{"label":"소유권","value":75}]}"""
+        val hidden = item.replace("\"a\"", "\"b\"").replace("Rust", "Zig").replace("true", "false")
+        fun save(payload: String) = mockMvc.put("/api/v1/admin/skills") {
+            header("Authorization", "Bearer $token")
+            contentType = MediaType.APPLICATION_JSON
+            content = payload
+        }
+        save("""{"skills":[$hidden,$item]}""").andExpect { status { isOk() } }
+        save("""{"skills":[$item,$item]}""").andExpect { status { isBadRequest() } }
+        save("""{"skills":[${item.replace("75", "101")}]}""").andExpect { status { isBadRequest() } }
+        mockMvc.get("/api/v1/admin/skills") {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            jsonPath("$.skills[0].name") { value("Zig") }
+            jsonPath("$.skills[1].stats[0].value") { value(75) }
+        }
+        mockMvc.get("/api/v1/skills").andExpect {
+            jsonPath("$.skills.length()") { value(1) }
+            jsonPath("$.skills[0].name") { value("Rust") }
+        }
+        save("""{"skills":[]}""").andExpect { status { isOk() } }
+        mockMvc.get("/api/v1/skills").andExpect { jsonPath("$.skills.length()") { value(0) } }
+    }
+
     companion object {
         @TempDir
         @JvmField
@@ -198,6 +242,7 @@ class PostApiIntegrationTest {
         @DynamicPropertySource
         @JvmStatic
         fun authProperties(properties: DynamicPropertyRegistry) {
+            properties.add("blog.skills.file") { checkNotNull(directory).resolve("skills.json").toString() }
             properties.add("blog.profile.file") { checkNotNull(directory).resolve("profile.json").toString() }
             properties.add("blog.auth.email") { "admin@example.test" }
             val passwordHash = checkNotNull(BCryptPasswordEncoder(4).encode("test-admin-password"))
