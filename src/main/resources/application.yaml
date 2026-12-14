@@ -5,16 +5,32 @@ spring:
     url: ${BLOG_DB_URL:jdbc:postgresql://localhost:5432/blog}
     username: ${BLOG_DB_USER:blog}
     password: ${BLOG_DB_PASSWORD:blog}
+    hikari:
+      schema: ${BLOG_DB_SCHEMA:public}
+  flyway:
+    default-schema: ${BLOG_DB_SCHEMA:public}
+    create-schemas: true
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
   sql:
     init:
-      mode: always
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 blog:
   auth:
     email: ${BLOG_ADMIN_EMAIL:}
     password-hash: ${BLOG_ADMIN_PASSWORD_HASH:}
     signing-key: ${BLOG_AUTH_SIGNING_KEY:}
+  media:
+    directory: ${BLOG_MEDIA_DIRECTORY:./uploads}
+    public-base-url: ${BLOG_MEDIA_PUBLIC_BASE_URL:/api/v1/media}
+  profile:
+    file: ${BLOG_PROFILE_FILE:./data/profile.json}
+  claps:
+    secure-cookie: ${BLOG_CLAP_COOKIE_SECURE:false}

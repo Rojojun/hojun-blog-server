@@ -1,10 +1,13 @@
 package com.rojojun.blog.post
 
+import com.rojojun.blog.clap.persistence.ClapRepository
 import com.rojojun.blog.post.application.PostService
 import com.rojojun.blog.post.domain.PostModel
 import com.rojojun.blog.post.domain.PostStatus
 import com.rojojun.blog.post.persistence.PostJpaRepository
 import com.rojojun.blog.post.presentation.PostDto
+import com.rojojun.blog.reply.persistence.ReplyJpaRepository
+import com.rojojun.blog.tag.persistence.TagJpaRepository
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.springframework.data.domain.PageImpl
@@ -18,7 +21,12 @@ import kotlin.test.assertTrue
 
 class PostServiceTest {
     private val repository = mock(PostJpaRepository::class.java)
-    private val service = PostService(repository)
+    private val service = PostService(
+        repository,
+        mock(TagJpaRepository::class.java),
+        mock(ClapRepository::class.java),
+        mock(ReplyJpaRepository::class.java),
+    )
 
     @Test
     fun `빈 초안을 발행하면 검증에 실패한다`() {

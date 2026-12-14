@@ -1,5 +1,6 @@
 package com.rojojun.blog.post
 
+import com.rojojun.blog.clap.persistence.ClapRepository
 import com.rojojun.blog.post.application.PostService
 import com.rojojun.blog.post.domain.PostStatus
 import com.rojojun.blog.post.persistence.PostJpaRepository
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
 
 @Testcontainers
 @DataJpaTest
-@Import(PostService::class)
+@Import(PostService::class, ClapRepository::class)
 class PostRepositoryAdapterTest {
     @Autowired
     private lateinit var service: PostService

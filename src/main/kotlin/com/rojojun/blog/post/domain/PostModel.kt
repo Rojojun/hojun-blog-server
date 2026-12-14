@@ -1,10 +1,14 @@
 package com.rojojun.blog.post.domain
 
 import com.rojojun.blog.common.BaseEntity
+import com.rojojun.blog.tag.domain.TagModel
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.JoinTable
+import jakarta.persistence.ManyToMany
 import jakarta.persistence.Table
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -56,6 +60,19 @@ class PostModel(
 
     var publishedAt: ZonedDateTime? = publishedAt
         protected set
+
+    @field:ManyToMany
+    @field:JoinTable(
+        name = "post_tags",
+        joinColumns = [JoinColumn(name = "post_id")],
+        inverseJoinColumns = [JoinColumn(name = "tag_id")],
+    )
+    private var assignedTags: MutableSet<TagModel> = linkedSetOf()
+
+    fun replaceTags(tags: Set<TagModel>) {
+        assignedTags.retainAll(tags)
+        assignedTags.addAll(tags)
+    }
 
     fun publish(visibility: PostStatus, requestedSlug: String?, now: ZonedDateTime) {
         require(status == PostStatus.DRAFT && deletedAt == null) { "발행할 수 없는 글입니다." }

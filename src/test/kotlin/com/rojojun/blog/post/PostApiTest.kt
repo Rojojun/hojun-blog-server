@@ -3,6 +3,7 @@ package com.rojojun.blog.post
 import com.rojojun.blog.post.application.PostService
 import com.rojojun.blog.post.domain.PostStatus
 import com.rojojun.blog.post.presentation.PostApi
+import com.rojojun.blog.post.presentation.PostApiExceptionHandler
 import com.rojojun.blog.post.presentation.PostDto
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
@@ -36,7 +37,7 @@ class PostApiTest {
         val request = PostDto.PublishRequest()
         `when`(service.publishPost(1, request)).thenThrow(IllegalArgumentException("제목"))
         val failure = assertFailsWith<IllegalArgumentException> { api.publish(1, request) }
-        assertEquals(HttpStatus.BAD_REQUEST.value(), api.invalidPost(failure).status)
+        assertEquals(HttpStatus.BAD_REQUEST.value(), PostApiExceptionHandler().invalidPost(failure).status)
     }
 
     @Test
