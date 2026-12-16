@@ -1,0 +1,424 @@
+{
+  "skills": [
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "group": "백엔드",
+      "level": "주력",
+      "focus": "초안과 발행 글의 차이를 타입으로 표현하고 값 객체에서 입력을 검증합니다.",
+      "stats": [
+        {
+          "label": "도메인 모델링",
+          "value": 100
+        },
+        {
+          "label": "널 안전성",
+          "value": 100
+        },
+        {
+          "label": "함수형 설계",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "rabbit",
+        "color": "#9576f9",
+        "expression": "smug",
+        "accessory": "initial"
+      }
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "group": "백엔드",
+      "level": "주력",
+      "focus": "서버의 객체 관계를 설계하고 예외가 발생한 경로를 추적합니다.",
+      "stats": [
+        {
+          "label": "객체 설계",
+          "value": 100
+        },
+        {
+          "label": "예외 처리",
+          "value": 100
+        },
+        {
+          "label": "JVM 진단",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "bear",
+        "color": "#f18964",
+        "expression": "curious",
+        "accessory": "coffee"
+      }
+    },
+    {
+      "id": "spring",
+      "name": "Spring",
+      "group": "백엔드",
+      "level": "주력",
+      "focus": "저장소를 중심으로 서비스 의존성을 정리하고 컨트롤러별로 예외를 처리합니다.",
+      "stats": [
+        {
+          "label": "Spring MVC",
+          "value": 100
+        },
+        {
+          "label": "Spring Data JPA",
+          "value": 100
+        },
+        {
+          "label": "Spring Security",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "dino",
+        "color": "#89ce72",
+        "expression": "joy",
+        "accessory": "leaves"
+      }
+    },
+    {
+      "id": "aws",
+      "name": "AWS",
+      "group": "인프라",
+      "level": "주력",
+      "focus": "서비스를 배포하고 로그와 지표를 통해 상태를 살핍니다.",
+      "stats": [
+        {
+          "label": "서비스 배포",
+          "value": 100
+        },
+        {
+          "label": "스토리지",
+          "value": 80
+        },
+        {
+          "label": "모니터링",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "monster",
+        "color": "#ffbd53",
+        "expression": "wink",
+        "accessory": "cloud"
+      }
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "group": "데이터",
+      "level": "주력",
+      "focus": "함께 읽는 데이터를 중심으로 문서 구조와 인덱스를 설계합니다.",
+      "stats": [
+        {
+          "label": "문서 모델링",
+          "value": 100
+        },
+        {
+          "label": "집계 파이프라인",
+          "value": 80
+        },
+        {
+          "label": "인덱스",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "sprout",
+        "color": "#42bc91",
+        "expression": "calm",
+        "accessory": "leaf"
+      }
+    },
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "group": "데이터",
+      "level": "주력",
+      "focus": "테이블 간 관계를 설계하고 실행 계획을 보며 쿼리를 다듬습니다.",
+      "stats": [
+        {
+          "label": "스키마 설계",
+          "value": 100
+        },
+        {
+          "label": "SQL",
+          "value": 100
+        },
+        {
+          "label": "실행 계획 분석",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "dolphin",
+        "color": "#54b8e7",
+        "expression": "curious",
+        "accessory": "wave"
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "group": "AI 도구",
+      "level": "주력",
+      "focus": "기존 코드에서 변경 범위를 찾고 구현과 회귀 검증을 연결합니다.",
+      "stats": [
+        {
+          "label": "코드 탐색",
+          "value": 100
+        },
+        {
+          "label": "구현 자동화",
+          "value": 80
+        },
+        {
+          "label": "변경 검토",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "monster",
+        "color": "#427ef4",
+        "expression": "dry",
+        "accessory": "headset"
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "group": "AI 도구",
+      "level": "활용",
+      "focus": "복잡한 요구사항을 정리하고 여러 설계안의 장단점을 검토합니다.",
+      "stats": [
+        {
+          "label": "요구사항 분석",
+          "value": 80
+        },
+        {
+          "label": "설계 검토",
+          "value": 80
+        },
+        {
+          "label": "문서화",
+          "value": 80
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "monster",
+        "color": "#ff916f",
+        "expression": "joy",
+        "accessory": "sun"
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "group": "AI 도구",
+      "level": "활용",
+      "focus": "Gemini로 구현 아이디어를 구체화하고 코드와 결과를 검토합니다.",
+      "stats": [
+        {
+          "label": "작업 분해",
+          "value": 60
+        },
+        {
+          "label": "코드 생성",
+          "value": 60
+        },
+        {
+          "label": "결과 검증",
+          "value": 60
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "monster",
+        "color": "#b39bf4",
+        "expression": "wink",
+        "accessory": "star"
+      }
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "group": "프론트엔드",
+      "level": "활용",
+      "focus": "서버 응답 타입을 정의하고 React 화면의 상태와 연결합니다.",
+      "stats": [
+        {
+          "label": "API 연동",
+          "value": 80
+        },
+        {
+          "label": "React",
+          "value": 60
+        },
+        {
+          "label": "타입 설계",
+          "value": 60
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "cat",
+        "color": "#568dec",
+        "expression": "smug",
+        "accessory": "bracket"
+      }
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "group": "데이터",
+      "level": "활용",
+      "focus": "글과 태그의 관계를 설계하고 발행 연도와 검색 조건을 조합합니다.",
+      "stats": [
+        {
+          "label": "관계 설계",
+          "value": 80
+        },
+        {
+          "label": "쿼리 작성",
+          "value": 60
+        },
+        {
+          "label": "성능 분석",
+          "value": 40
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "elephant",
+        "color": "#7795db",
+        "expression": "calm",
+        "accessory": "trunk"
+      }
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "group": "데이터",
+      "level": "관심",
+      "focus": "데이터가 바뀌었을 때 캐시를 언제 비울지에 관심이 있습니다.",
+      "stats": [
+        {
+          "label": "캐싱",
+          "value": 60
+        },
+        {
+          "label": "키 설계",
+          "value": 60
+        },
+        {
+          "label": "메모리 관리",
+          "value": 40
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "dino",
+        "color": "#f16168",
+        "expression": "fierce",
+        "accessory": "stack"
+      }
+    },
+    {
+      "id": "kafka",
+      "name": "Kafka",
+      "group": "데이터",
+      "level": "관심",
+      "focus": "이벤트가 중복되거나 처리가 실패했을 때의 복구 방식에 관심이 있습니다.",
+      "stats": [
+        {
+          "label": "메시지 처리",
+          "value": 60
+        },
+        {
+          "label": "컨슈머 그룹",
+          "value": 60
+        },
+        {
+          "label": "파티션 설계",
+          "value": 40
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "monster",
+        "color": "#75779b",
+        "expression": "dry",
+        "accessory": "antenna"
+      }
+    },
+    {
+      "id": "linux",
+      "name": "Linux",
+      "group": "인프라",
+      "level": "활용",
+      "focus": "서버의 로그와 프로세스를 확인해 실행 환경의 문제를 좁힙니다.",
+      "stats": [
+        {
+          "label": "로그 분석",
+          "value": 80
+        },
+        {
+          "label": "프로세스 관리",
+          "value": 60
+        },
+        {
+          "label": "셸 자동화",
+          "value": 60
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "penguin",
+        "color": "#697fa4",
+        "expression": "skeptical",
+        "accessory": "terminal"
+      }
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "group": "백엔드",
+      "level": "관심",
+      "focus": "HTTP 서버에서 고루틴으로 요청을 처리하는 방식이 궁금합니다.",
+      "stats": [
+        {
+          "label": "기본 문법",
+          "value": 40
+        },
+        {
+          "label": "HTTP",
+          "value": 40
+        },
+        {
+          "label": "고루틴",
+          "value": 20
+        }
+      ],
+      "visible": true,
+      "character": {
+        "model": "dino",
+        "color": "#53ccde",
+        "expression": "curious",
+        "accessory": "wings"
+      }
+    }
+  ]
+}
