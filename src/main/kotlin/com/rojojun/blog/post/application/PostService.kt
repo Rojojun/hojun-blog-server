@@ -39,17 +39,26 @@ class PostService(
     }
 
     @Transactional
-    fun saveDraft(request: PostDto.Request) =
-        postJpaRepository.save(
-            PostModel(
-                readCount = 0,
-                title = request.title,
-                subtitle = request.subtitle,
-                content = request.content,
-                contentFormat = "MARKDOWN",
-                coverImageUrl = request.coverImageUrl,
-            )
+    fun saveDraft(request: PostDto.Request): PostModel {
+        val post = PostModel(
+            readCount = 0,
+            title = request.title,
+            subtitle = request.subtitle,
+            content = request.content,
+            contentFormat = "MARKDOWN",
+            coverImageUrl = request.coverImageUrl,
         )
+        request.tags?.let { post.replaceTags(resolveTags(it)) }
+        return postJpaRepository.save(post)
+    }
+
+    @Transactional
+    fun updateDraft(id: Long, request: PostDto.Request): PostModel? {
+        val post = findActivePost(id) ?: return null
+        post.updateDraft(request.title, request.subtitle, request.content, request.coverImageUrl)
+        request.tags?.let { post.replaceTags(resolveTags(it)) }
+        return post
+    }
 
     fun getPost(id: Long): PostModel? =
         findActivePost(id)?.takeUnless { it.status == PostStatus.DRAFT }
