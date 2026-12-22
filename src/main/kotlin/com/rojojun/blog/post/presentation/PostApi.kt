@@ -28,6 +28,23 @@ class PostApi(private val postService: PostService) {
             .body(PostDto.Response.from(post))
     }
 
+    @PostMapping("/drafts")
+    fun createDraft(@RequestBody request: PostDto.Request): ResponseEntity<PostDto.Response> {
+        val post = postService.saveDraft(request)
+        return ResponseEntity.created(URI.create("/api/v1/admin/posts/${post.id}"))
+            .body(PostDto.Response.from(post, postService.getTagNames(post.id)))
+    }
+
+    @PutMapping("/{id}/draft")
+    fun updateDraft(
+        @PathVariable id: Long,
+        @RequestBody request: PostDto.Request,
+    ): ResponseEntity<PostDto.Response> =
+        postService.updateDraft(id, request)?.let { post ->
+            ResponseEntity.ok(PostDto.Response.from(post, postService.getTagNames(id)))
+        }
+            ?: ResponseEntity.notFound().build()
+
     @GetMapping("/{id}")
     fun getPost(@PathVariable id: Long): ResponseEntity<PostDto.Response> =
         postService.getAdminPost(id)?.let { post ->

@@ -345,14 +345,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n초안 내용입니다.\",\n  \"contentFormat\": \"MARKDOWN\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Blog\"]\n}"
+              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n초안 내용입니다.\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Blog\"]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/posts",
+              "raw": "{{baseUrl}}/api/v1/admin/posts/drafts",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "admin", "posts"]
+              "path": ["api", "v1", "admin", "posts", "drafts"]
             },
-            "description": "새 글을 DRAFT 상태로 생성합니다. 에디터 진입 시 빈 초안을 만들거나 첫 입력 시 호출합니다."
+            "description": "새 글을 DRAFT 상태로 생성합니다. 제목과 본문은 비어 있어도 되고, slug는 발행할 때 정합니다."
           },
           "response": [
             {
@@ -370,7 +370,7 @@
           ]
         },
         {
-          "name": "Update / Autosave Post",
+          "name": "Update Draft Post",
           "request": {
             "auth": {
               "type": "bearer",
@@ -382,7 +382,7 @@
                 }
               ]
             },
-            "method": "PATCH",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
@@ -391,14 +391,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기 (수정)\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n자동 저장된 본문 내용입니다.\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Architecture\", \"Blog\"]\n}"
+              "raw": "{\n  \"title\": \"미디엄 같은 개인 블로그 만들기 (수정)\",\n  \"subtitle\": \"불필요한 기능을 덜어내고 글쓰기에 집중하는 설계\",\n  \"content\": \"# 시작하며\\n\\n이어 쓴 본문 내용입니다.\",\n  \"coverImageUrl\": \"https://cdn.myblog.dev/images/cover-1.png\",\n  \"tags\": [\"Spring\", \"Architecture\", \"Blog\"]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/posts/{{postId}}",
+              "raw": "{{baseUrl}}/api/v1/admin/posts/{{postId}}/draft",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "admin", "posts", "{{postId}}"]
+              "path": ["api", "v1", "admin", "posts", "{{postId}}", "draft"]
             },
-            "description": "글 내용을 부분 수정합니다. 미디엄 에디터의 자동 저장(Autosave)에도 동일하게 사용합니다."
+            "description": "초안 내용을 통째로 덮어씁니다. tags를 생략하면 기존 태그를 유지합니다. 이미 발행한 글이면 400을 반환합니다."
           },
           "response": []
         },

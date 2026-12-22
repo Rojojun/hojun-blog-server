@@ -27,6 +27,7 @@ class PostDto {
         val subtitle: String? = null,
         val content: String = "",
         val coverImageUrl: String? = null,
+        val tags: List<String>? = null,
     )
 
     data class PublishRequest(

@@ -92,8 +92,18 @@ class PostModel(
         publishedAt = now
     }
 
+    /** 초안은 아직 쓰는 중이므로 제목·본문 검증을 발행할 때로 미룬다. */
+    fun updateDraft(title: String, subtitle: String?, content: String, coverImageUrl: String?) {
+        require(status == PostStatus.DRAFT) { "이미 발행된 글은 임시저장할 수 없습니다." }
+        replaceContent(title, subtitle, content, coverImageUrl)
+    }
+
     fun update(title: String, subtitle: String?, content: String, coverImageUrl: String?) {
         validateContent(title, content)
+        replaceContent(title, subtitle, content, coverImageUrl)
+    }
+
+    private fun replaceContent(title: String, subtitle: String?, content: String, coverImageUrl: String?) {
         this.title = title
         this.subtitle = subtitle
         this.content = content

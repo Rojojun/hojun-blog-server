@@ -146,6 +146,59 @@ class PostApiIntegrationTest {
     }
 
     @Test
+    fun `초안을 저장하고 이어 쓴 뒤 발행할 때까지 공개하지 않는다`() {
+        mockMvc.post("/api/v1/admin/posts/drafts") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"title":"초안검증"}"""
+        }.andExpect { status { isUnauthorized() } }
+
+        val login = mockMvc.post("/api/v1/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"admin@example.test","password":"test-admin-password"}"""
+        }.andReturn().response.contentAsString
+        val token = JsonPath.read<String>(login, "$.accessToken")
+        fun saveDraft(id: Any, payload: String) = mockMvc.put("/api/v1/admin/posts/{id}/draft", id) {
+            header("Authorization", "Bearer $token")
+            contentType = MediaType.APPLICATION_JSON
+            content = payload
+        }
+
+        val created = mockMvc.post("/api/v1/admin/posts/drafts") {
+            header("Authorization", "Bearer $token")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"title":"초안검증","tags":["초안태그"]}"""
+        }.andExpect {
+            status { isCreated() }
+            content { json("""{"title":"초안검증","content":"","status":"DRAFT","tags":["초안태그"]}""") }
+        }.andReturn().response.contentAsString
+        val id = JsonPath.read<Int>(created, "$.id")
+
+        val long = "가".repeat(10_001)
+        saveDraft(id, """{"title":"","content":"$long","coverImageUrl":"/cover.png"}""").andExpect {
+            status { isOk() }
+            jsonPath("$.content") { value(long) }
+            jsonPath("$.tags[0]") { value("초안태그") }
+        }
+        saveDraft(id, """{"title":"초안검증","subtitle":"부제","content":"이어 쓴 본문","tags":[]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.tags.length()") { value(0) }
+        }
+        mockMvc.get("/api/v1/admin/posts/{id}", id) {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            content { json("""{"title":"초안검증","subtitle":"부제","content":"이어 쓴 본문","status":"DRAFT","tags":[]}""") }
+            jsonPath("$.coverImageUrl") { value(null) }
+        }
+        mockMvc.get("/api/v1/posts") { param("q", "초안검증") }
+            .andExpect { jsonPath("$.content.length()") { value(0) } }
+
+        postService.publishPost(id.toLong(), PostDto.PublishRequest())
+        saveDraft(id, """{"title":"덮어쓰기","content":"덮어쓰기"}""").andExpect { status { isBadRequest() } }
+        assertEquals("이어 쓴 본문", postService.getAdminPost(id.toLong())?.content)
+        saveDraft(999_999, """{"title":"없음"}""").andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `존재하지 않는 slug로 조회하면 404를 반환한다`() {
         mockMvc.get("/api/v1/posts/{slug}", "missing")
             .andExpect { status { isNotFound() } }
