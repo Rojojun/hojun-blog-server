@@ -1,6 +1,7 @@
 package com.rojojun.blog.post.presentation
 
 import com.rojojun.blog.post.application.PostService
+import com.rojojun.blog.post.domain.PostStatus
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
@@ -79,6 +80,7 @@ class PublicPostApi(private val postService: PostService) {
             clapCount = clapCount,
             responseCount = responseCount,
             viewCount = post.readCount,
+            indexable = post.status == PostStatus.PUBLISHED,
             publishedAt = checkNotNull(post.publishedAt).toInstant(),
             updatedAt = post.updatedAt.toInstant(),
         )
@@ -119,6 +121,7 @@ data class PublicPostDetail(
     val clapCount: Long,
     val responseCount: Long,
     val viewCount: Int,
+    val indexable: Boolean,
     val publishedAt: Instant,
     val updatedAt: Instant,
 )
