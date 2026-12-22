@@ -58,6 +58,7 @@ class PostApiIntegrationTest {
             mockMvc.get("/api/v1/posts/{slug}", first.slug!!).andExpect {
                 status { isOk() }
                 jsonPath("$.viewCount") { value(count) }
+                jsonPath("$.indexable") { value(true) }
             }
         }
         mockMvc.get("/api/v1/posts") {
@@ -79,6 +80,7 @@ class PostApiIntegrationTest {
         mockMvc.get("/api/v1/posts/{slug}", post.slug!!).andExpect {
             status { isOk() }
             jsonPath("$.viewCount") { value(1) }
+            jsonPath("$.indexable") { value(false) }
         }
         postService.delete(post.id)
         mockMvc.get("/api/v1/posts/{slug}", post.slug!!).andExpect { status { isNotFound() } }
