@@ -55,7 +55,10 @@ class PostService(
     @Transactional
     fun updateDraft(id: Long, request: PostDto.Request): PostModel? {
         val post = findActivePost(id) ?: return null
+        val lastUpdatedAt = post.updatedAt.toInstant()
+        // 이미 발행된 글이면 충돌보다 그 사실을 먼저 알린다. 예외가 나면 변경은 함께 취소된다.
         post.updateDraft(request.title, request.subtitle, request.content, request.coverImageUrl)
+        if (request.expectedUpdatedAt != null && request.expectedUpdatedAt != lastUpdatedAt) throw DraftConflictException()
         request.tags?.let { post.replaceTags(resolveTags(it)) }
         return post
     }
@@ -157,6 +160,8 @@ class PostService(
             }
             .toSet()
 }
+
+class DraftConflictException : RuntimeException("다른 탭이나 기기에서 먼저 수정된 초안입니다.")
 
 data class PublicPostView(
     val post: PostModel,

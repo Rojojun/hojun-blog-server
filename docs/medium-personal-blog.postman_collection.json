@@ -398,7 +398,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "admin", "posts", "{{postId}}", "draft"]
             },
-            "description": "초안 내용을 통째로 덮어씁니다. tags를 생략하면 기존 태그를 유지합니다. 이미 발행한 글이면 400을 반환합니다."
+            "description": "초안 내용을 통째로 덮어씁니다. tags를 생략하면 기존 태그를 유지합니다. expectedUpdatedAt에 마지막으로 받은 updatedAt을 넣으면, 그 사이 다른 곳에서 수정된 경우 409를 반환합니다. 이미 발행한 글이면 400을 반환합니다."
           },
           "response": []
         },
