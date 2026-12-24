@@ -28,6 +28,8 @@ class PostDto {
         val content: String = "",
         val coverImageUrl: String? = null,
         val tags: List<String>? = null,
+        /** 화면이 마지막으로 받은 수정 시각. 초안 수정에서만 쓰며, 생략하면 충돌을 확인하지 않는다. */
+        val expectedUpdatedAt: Instant? = null,
     )
 
     data class PublishRequest(

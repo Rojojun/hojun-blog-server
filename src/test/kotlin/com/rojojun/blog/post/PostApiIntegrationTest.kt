@@ -189,11 +189,28 @@ class PostApiIntegrationTest {
             content { json("""{"title":"초안검증","subtitle":"부제","content":"이어 쓴 본문","status":"DRAFT","tags":[]}""") }
             jsonPath("$.coverImageUrl") { value(null) }
         }
+        val current = JsonPath.read<String>(
+            saveDraft(id, """{"title":"초안검증","content":"새 기기"}""").andReturn().response.contentAsString, "$.updatedAt",
+        )
+        val next = JsonPath.read<String>(
+            saveDraft(id, """{"title":"초안검증","content":"이어 쓴 본문","expectedUpdatedAt":"$current"}""")
+                .andExpect { status { isOk() } }.andReturn().response.contentAsString, "$.updatedAt",
+        )
+        saveDraft(id, """{"title":"초안검증","content":"오래된 탭","expectedUpdatedAt":"$current"}""").andExpect {
+            status { isConflict() }
+            jsonPath("$.detail") { value("다른 탭이나 기기에서 먼저 수정된 초안입니다.") }
+        }
+        mockMvc.get("/api/v1/admin/posts/{id}", id) {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            jsonPath("$.content") { value("이어 쓴 본문") }
+            jsonPath("$.updatedAt") { value(next) }
+        }
         mockMvc.get("/api/v1/posts") { param("q", "초안검증") }
             .andExpect { jsonPath("$.content.length()") { value(0) } }
 
         postService.publishPost(id.toLong(), PostDto.PublishRequest())
-        saveDraft(id, """{"title":"덮어쓰기","content":"덮어쓰기"}""").andExpect { status { isBadRequest() } }
+        saveDraft(id, """{"title":"덮어쓰기","content":"덮어쓰기","expectedUpdatedAt":"$current"}""").andExpect { status { isBadRequest() } }
         assertEquals("이어 쓴 본문", postService.getAdminPost(id.toLong())?.content)
         saveDraft(999_999, """{"title":"없음"}""").andExpect { status { isNotFound() } }
     }

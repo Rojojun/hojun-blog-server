@@ -8,6 +8,7 @@ import jakarta.persistence.MappedSuperclass
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 @MappedSuperclass
 abstract class BaseEntity {
@@ -35,7 +36,7 @@ abstract class BaseEntity {
     private fun prePersist() {
         guard()
 
-        val now = ZonedDateTime.now()
+        val now = now()
         createdAt = now
         updatedAt = now
     }
@@ -44,9 +45,11 @@ abstract class BaseEntity {
     private fun preUpdate() {
         guard()
 
-        val now = ZonedDateTime.now()
-        updatedAt = now
+        updatedAt = now()
     }
+
+    // DB가 보관하는 정밀도에 맞춰, 저장 직후와 다시 조회한 시각이 같게 한다.
+    private fun now(): ZonedDateTime = ZonedDateTime.now().truncatedTo(ChronoUnit.MICROS)
 
     fun delete() {
         deletedAt ?: run { deletedAt = ZonedDateTime.now() }
